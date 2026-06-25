@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import HomeBrowseToolbar from "@/components/HomeBrowseToolbar";
 import HomeEmptyState from "@/components/HomeEmptyState";
+import PlayRandomVideoButton from "@/components/PlayRandomVideoButton";
 import VideoCard from "@/components/VideoCard";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { UPVOTE_COOLDOWN_MS } from "@/lib/votes/persist";
@@ -40,10 +41,11 @@ export default async function Home({
 
   return (
     <div>
-      <div className="mb-7">
-        <h1 className="text-3xl font-black text-white mb-2">
+      <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-3xl font-black text-white">
           The best parts of movies
         </h1>
+        <PlayRandomVideoButton className="inline-flex min-h-11 items-center justify-center gap-2 self-start whitespace-nowrap rounded-2xl bg-yellow-400 px-4 py-3 text-sm font-semibold text-neutral-950 transition-colors hover:bg-yellow-300 disabled:opacity-60 sm:min-h-0 sm:self-auto sm:rounded-lg sm:py-2" />
       </div>
       <HomeBrowseToolbar
         sort={sort}
