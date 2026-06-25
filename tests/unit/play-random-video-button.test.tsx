@@ -41,7 +41,7 @@ describe("PlayRandomVideoButton", () => {
     render(<PlayRandomVideoButton />);
 
     fireEvent.click(
-      screen.getByRole("button", { name: /play a random scene/i })
+      screen.getByRole("button", { name: /^random$/i })
     );
 
     await waitFor(() => {
@@ -68,7 +68,7 @@ describe("PlayRandomVideoButton", () => {
     render(<PlayRandomVideoButton />);
 
     fireEvent.click(
-      screen.getByRole("button", { name: /play a random scene/i })
+      screen.getByRole("button", { name: /^random$/i })
     );
 
     await waitFor(() => {

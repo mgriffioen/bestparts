@@ -65,7 +65,7 @@ export default function PlayRandomVideoButton({
         >
           <path d="M8 5v14l11-7z" />
         </svg>
-        {loading ? "Finding a scene…" : "Play a random scene"}
+        {loading ? "Random…" : "Random"}
       </button>
 
       {error && <p className="mt-2 text-xs text-red-300">{error}</p>}
