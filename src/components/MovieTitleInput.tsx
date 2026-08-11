@@ -20,6 +20,7 @@ export default function MovieTitleInput({ value, onChange, onDirectorFetch, requ
   const [activeIndex, setActiveIndex] = useState(-1);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const focusedRef = useRef(false);
   const canShowSuggestions = value.trim().length >= 2 && suggestions.length > 0;
   const showSuggestions = open && canShowSuggestions;
 
@@ -43,7 +44,7 @@ export default function MovieTitleInput({ value, onChange, onDirectorFetch, requ
         const nextSuggestions: Suggestion[] = Array.isArray(data) ? data : [];
 
         setSuggestions(nextSuggestions);
-        setOpen(nextSuggestions.length > 0);
+        setOpen(nextSuggestions.length > 0 && focusedRef.current);
         setActiveIndex(-1);
       } catch {
         setSuggestions([]);
@@ -109,7 +110,13 @@ export default function MovieTitleInput({ value, onChange, onDirectorFetch, requ
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        onFocus={() => canShowSuggestions && setOpen(true)}
+        onFocus={() => {
+          focusedRef.current = true;
+          if (canShowSuggestions) setOpen(true);
+        }}
+        onBlur={() => {
+          focusedRef.current = false;
+        }}
         autoComplete="off"
         className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-4 py-2.5 text-white placeholder-neutral-600 focus:outline-none focus:border-yellow-400 transition-colors"
       />
