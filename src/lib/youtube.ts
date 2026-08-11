@@ -1,22 +1,59 @@
+const VIDEO_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
+
+const WATCH_HOSTS = new Set([
+  "youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+]);
+
+function isVideoId(value: string | undefined): value is string {
+  return value !== undefined && VIDEO_ID_PATTERN.test(value);
+}
+
+function parseUrl(raw: string): URL | null {
+  for (const candidate of [raw, `https://${raw}`]) {
+    try {
+      return new URL(candidate);
+    } catch {
+      // Try the next form.
+    }
+  }
+  return null;
+}
+
 /**
  * Extract YouTube video ID from various URL formats:
  * - https://www.youtube.com/watch?v=VIDEO_ID
  * - https://youtu.be/VIDEO_ID
  * - https://www.youtube.com/embed/VIDEO_ID
  * - https://www.youtube.com/shorts/VIDEO_ID
+ *
+ * Parses the URL rather than pattern-matching it: the previous
+ * `watch\?(?:.*&)?v=` regex backtracked quadratically, so a long crafted
+ * string reaching this from a request could burn seconds of CPU.
  */
 export function extractYouTubeId(url: string): string | null {
-  const patterns = [
-    /(?:youtube\.com\/watch\?(?:.*&)?v=)([a-zA-Z0-9_-]{11})/,
-    /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
-    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
-    /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
-  ];
+  const parsed = parseUrl(url.trim());
+  if (!parsed) return null;
 
-  for (const pattern of patterns) {
-    const match = url.match(pattern);
-    if (match) return match[1];
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  const segments = parsed.pathname.split("/").filter(Boolean);
+
+  if (host === "youtu.be") {
+    return isVideoId(segments[0]) ? segments[0] : null;
   }
+
+  if (!WATCH_HOSTS.has(host)) return null;
+
+  if (segments[0] === "watch") {
+    const id = parsed.searchParams.get("v") ?? undefined;
+    return isVideoId(id) ? id : null;
+  }
+
+  if (segments[0] === "embed" || segments[0] === "shorts") {
+    return isVideoId(segments[1]) ? segments[1] : null;
+  }
+
   return null;
 }
 
@@ -27,9 +64,12 @@ export interface MovieTitleCandidates {
 
 const YEAR_PATTERN = /[([](19\d{2}|20\d{2})[)\]]/;
 
+/** YouTube caps video titles at 100 characters; anything beyond this is noise. */
+const MAX_VIDEO_TITLE_LENGTH = 300;
+
 function cleanCandidate(segment: string): string {
   return segment
-    .replace(/\s*[([][^)\]]*[)\]]?/g, " ")
+    .replace(/[([][^)\]]*[)\]]?/g, " ")
     .replace(/\b(official\s+)?(trailer|teaser)\b/gi, " ")
     .replace(/\bmovie\s?clips?\b/gi, " ")
     .replace(/\bfull\s+(movie|scene)\b/gi, " ")
@@ -50,7 +90,7 @@ function cleanCandidate(segment: string): string {
 export function extractMovieTitleCandidates(
   videoTitle: string
 ): MovieTitleCandidates {
-  const trimmed = videoTitle.trim();
+  const trimmed = videoTitle.trim().slice(0, MAX_VIDEO_TITLE_LENGTH);
   const candidates: string[] = [];
   let year: number | null = null;
 

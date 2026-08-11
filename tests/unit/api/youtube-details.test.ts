@@ -75,7 +75,7 @@ describe("GET /api/youtube/details", () => {
     });
 
     const response = await GET(
-      createRequest("https://www.youtube.com/watch?v=aWlkbGVzc2lk")
+      createRequest("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
     );
 
     await expect(response.json()).resolves.toEqual({
@@ -99,7 +99,7 @@ describe("GET /api/youtube/details", () => {
     });
 
     const response = await GET(
-      createRequest("https://youtu.be/aWlkbGVzc2lk")
+      createRequest("https://youtu.be/dQw4w9WgXcQ")
     );
 
     await expect(response.json()).resolves.toEqual({
@@ -114,7 +114,7 @@ describe("GET /api/youtube/details", () => {
     fetchMock.mockResolvedValue(jsonResponse({}, false));
 
     const response = await GET(
-      createRequest("https://www.youtube.com/watch?v=aWlkbGVzc2lk")
+      createRequest("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
     );
 
     await expect(response.json()).resolves.toEqual({
@@ -136,7 +136,7 @@ describe("GET /api/youtube/details", () => {
     });
 
     const response = await GET(
-      createRequest("https://www.youtube.com/watch?v=aWlkbGVzc2lk")
+      createRequest("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
     );
 
     await expect(response.json()).resolves.toEqual({

@@ -587,8 +587,8 @@ describe("api route protection", () => {
         new Response(
           JSON.stringify({
             results: [
-              { title: "Alien", release_date: "1979-05-25" },
-              { title: "Aliens", release_date: "1986-07-18" },
+              { id: 348, title: "Alien", release_date: "1979-05-25" },
+              { id: 679, title: "Aliens", release_date: "1986-07-18" },
             ],
           }),
           {
@@ -611,8 +611,8 @@ describe("api route protection", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual([
-      "Alien (1979)",
-      "Aliens (1986)",
+      { label: "Alien (1979)", tmdbId: 348 },
+      { label: "Aliens (1986)", tmdbId: 679 },
     ]);
   });
 
