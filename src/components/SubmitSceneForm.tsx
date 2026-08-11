@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MovieTitleInput from "@/components/MovieTitleInput";
+import { extractYouTubeId } from "@/lib/youtube";
+
+type LookupStatus = "idle" | "loading" | "done" | "failed";
 
 export default function SubmitSceneForm() {
   const router = useRouter();
@@ -16,6 +19,54 @@ export default function SubmitSceneForm() {
   });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [lookupStatus, setLookupStatus] = useState<LookupStatus>("idle");
+  const lastLookupIdRef = useRef<string | null>(null);
+  const autoFilledRef = useRef({ movieTitle: "", director: "" });
+
+  useEffect(() => {
+    const youtubeId = extractYouTubeId(form.youtubeUrl);
+    if (!youtubeId || youtubeId === lastLookupIdRef.current) return;
+
+    const timer = setTimeout(async () => {
+      lastLookupIdRef.current = youtubeId;
+      setLookupStatus("loading");
+
+      try {
+        const res = await fetch(
+          `/api/youtube/details?url=${encodeURIComponent(form.youtubeUrl)}`
+        );
+        const data = res.ok ? await res.json() : null;
+
+        if (!data?.movieTitle) {
+          setLookupStatus("failed");
+          return;
+        }
+
+        setForm((prev) => {
+          const next = { ...prev };
+          const auto = autoFilledRef.current;
+
+          if (!prev.movieTitle.trim() || prev.movieTitle === auto.movieTitle) {
+            next.movieTitle = data.movieTitle;
+            auto.movieTitle = data.movieTitle;
+          }
+          if (
+            data.director &&
+            (!prev.director.trim() || prev.director === auto.director)
+          ) {
+            next.director = data.director;
+            auto.director = data.director;
+          }
+          return next;
+        });
+        setLookupStatus("done");
+      } catch {
+        setLookupStatus("failed");
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [form.youtubeUrl]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -70,6 +121,23 @@ export default function SubmitSceneForm() {
           onChange={handleChange}
           className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-4 py-2.5 text-white placeholder-neutral-600 focus:outline-none focus:border-yellow-400 transition-colors"
         />
+        {lookupStatus === "loading" && (
+          <p className="mt-1.5 text-xs text-neutral-500">
+            Looking up movie details from the video title...
+          </p>
+        )}
+        {lookupStatus === "done" && (
+          <p className="mt-1.5 text-xs text-neutral-500">
+            Movie details auto-filled from the video title — double-check
+            before submitting.
+          </p>
+        )}
+        {lookupStatus === "failed" && (
+          <p className="mt-1.5 text-xs text-neutral-500">
+            Couldn&apos;t detect the movie from this video. Please fill in the
+            details manually.
+          </p>
+        )}
       </div>
 
       <div>
